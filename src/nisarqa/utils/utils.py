@@ -521,7 +521,7 @@ def set_logger_handler(
     # Setup the QA logger
     log = logging.getLogger("QA")
     # remove all existing (old) handlers
-    for hdlr in log.handlers:
+    for hdlr in list(log.handlers):
         log.removeHandler(hdlr)
 
     # Set minimum log level for the root logger; this sets the minimum
@@ -556,6 +556,18 @@ def set_logger_handler(
         handler.setLevel(log_level)
         handler.setFormatter(fmt)
         log.addHandler(handler)
+
+    # Also route log messages from the isce3 `nisar` package (e.g. the
+    # AbsCal workflow) through the same handlers as the 'QA' logger.
+    # (isce3 does not attach any handlers of its own.)
+    isce3_log = logging.getLogger("nisar")
+    for hdlr in list(isce3_log.handlers):
+        isce3_log.removeHandler(hdlr)
+    isce3_log.setLevel(log_level)
+    # Avoid duplicate messages if the root logger is ever configured.
+    isce3_log.propagate = False
+    for hdlr in log.handlers:
+        isce3_log.addHandler(hdlr)
 
 
 @contextmanager
